@@ -1,0 +1,1 @@
+Real or Fake Job Posting Prediction (EMSCAD), Kaggle: shivamb/real-or-fake-fake-jobposting-prediction. Download with: kaggle datasets download -d shivamb/real-or-fake-fake-jobposting-prediction --unzip -p data/ (needs a Kaggle API token).

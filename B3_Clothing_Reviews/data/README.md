@@ -1,0 +1,1 @@
+Womens E-Commerce Clothing Reviews, Kaggle: nicapotato/womens-ecommerce-clothing-reviews. Download with: kaggle datasets download -d nicapotato/womens-ecommerce-clothing-reviews --unzip -p data/ (needs a Kaggle API token).

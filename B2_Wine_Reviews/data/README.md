@@ -1,0 +1,1 @@
+Wine Reviews (WineEnthusiast), Kaggle: zynicide/wine-reviews, file winemag-data-130k-v2.csv. Download with: kaggle datasets download -d zynicide/wine-reviews --unzip -p data/ (needs a Kaggle API token).

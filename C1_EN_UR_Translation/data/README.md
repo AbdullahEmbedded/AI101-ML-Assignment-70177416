@@ -1,0 +1,1 @@
+OPUS-100 English-Urdu, Hugging Face: Helsinki-NLP/opus-100, config en-ur. Load with: from datasets import load_dataset; load_dataset("Helsinki-NLP/opus-100", "en-ur"). Pretrained model: Helsinki-NLP/opus-mt-en-ur.
