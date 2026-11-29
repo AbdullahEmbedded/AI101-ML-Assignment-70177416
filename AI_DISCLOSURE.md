@@ -6,5 +6,5 @@ I used Claude (Anthropic) for step-by-step guidance on the A1 workflow and for t
 ## A2: Concrete Compressive Strength
 I used Claude (Anthropic) for building the structure and code of the A2 notebook (data loading, feature engineering, model tuning, plots) and for help with drafting the wording of the analysis. The following parts were generated or substantially assisted by AI: the notebook code cells for sections 3 to 7 and the draft text of sections 8 and 9. I verified this content by running the notebook from top to bottom on my laptop, reading every output, checking each number in the analysis against my notebook output, and checking the code against the scikit-learn documentation. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
-A3 Dry Bean Variety Recognition
+## A3 Dry Bean Variety Recognition
 I used Claude (Anthropic) to help write the notebook code (data loading, split, tuning loop, plots) and to draft and typeset the LaTeX report from the outputs of my own notebook run. I ran the full notebook myself and every number in the report was taken from its printed outputs; I checked the numbers and the answers against the tables and plots, and I take full responsibility for this work.
