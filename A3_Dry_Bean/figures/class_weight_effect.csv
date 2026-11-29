@@ -1,0 +1,4 @@
+model,delta macro-F1 (balanced - None),delta accuracy (balanced - None)
+LogisticRegression,-0.0027,-0.0054
+RandomForest,-0.0027,-0.0039
+SVM_RBF,-0.0043,-0.0054

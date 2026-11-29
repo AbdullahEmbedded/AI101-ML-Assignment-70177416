@@ -1,0 +1,8 @@
+model,class_weight,search range,chosen,val macro-F1
+LogisticRegression,None,"{'C': [0.01, 0.1, 1, 10, 100]}",{'C': 10},0.9388
+LogisticRegression,balanced,"{'C': [0.01, 0.1, 1, 10, 100]}",{'C': 100},0.9361
+SVM_RBF,None,"{'C': [1, 10, 100], 'gamma': ['scale', 0.01, 0.1]}","{'C': 10, 'gamma': 0.1}",0.9407
+SVM_RBF,balanced,"{'C': [1, 10, 100], 'gamma': ['scale', 0.01, 0.1]}","{'C': 100, 'gamma': 0.01}",0.942
+RandomForest,None,"{'n_estimators': [100, 300], 'max_depth': [None, 10, 20], 'min_samples_leaf': [1, 2]}","{'max_depth': None, 'min_samples_leaf': 1, 'n_estimators': 100}",0.9348
+RandomForest,balanced,"{'n_estimators': [100, 300], 'max_depth': [None, 10, 20], 'min_samples_leaf': [1, 2]}","{'max_depth': 10, 'min_samples_leaf': 2, 'n_estimators': 300}",0.9341
+MLP,None,"{'hidden_layer_sizes': [(64,), (128, 64)], 'alpha': [0.0001, 0.01]}","{'alpha': 0.01, 'hidden_layer_sizes': (64,)}",0.9408
