@@ -1,0 +1,87 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx,booktabs,hyperref,times,amsmath,caption,titlesec,enumitem}
+\captionsetup{font=footnotesize,skip=2pt}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\setlength{\parskip}{0pt}\setlength{\parindent}{9pt}
+\setlist{nosep,leftmargin=*}
+\pagestyle{empty}
+\begin{document}
+\twocolumn[{\centering
+{\large\bfseries Breast Cancer Diagnosis from Tabular Features: Logistic Regression, SVM and Random Forest with a Recall-Oriented Threshold Study}\\[3pt]
+Abdullah \quad Roll No: 70177416 \quad Section: C \quad University of Lahore \quad AI-101 Machine Learning\\
+{\small Code: \url{https://github.com/AbdullahEmbedded/AI101-ML-Assignment-70177416}}\\[6pt]}]
+\setlength{\abovedisplayskip}{2pt}
+\section{Introduction}
+Early detection of malignant breast tumours matters because a missed cancer (false negative) is far more costly than a false alarm. We classify tumours as malignant or benign from 30 numeric features of fine-needle-aspirate images, treating \emph{malignant} as the positive class. Because of the asymmetric cost, \textbf{recall} is the primary metric, with precision, F1, accuracy and ROC-AUC reported for context. We compare three models, tune them for recall, and study how lowering the decision threshold trades precision for recall.
+
+\section{Dataset}
+We use the Wisconsin Diagnostic Breast Cancer dataset~\cite{wolberg}, loaded via scikit-learn~\cite{sklearn}: 569 samples, 30 real-valued features (mean, standard error and worst of 10 cell-nucleus measurements), 357 benign and 212 malignant (37.2\% positive), no missing values and no duplicate rows. Features are strongly correlated: 21 pairs have $|r|>0.9$ (e.g.\ mean radius--mean perimeter, $r=0.998$). We make a stratified 80/20 split (seed 42): 455 training and 114 test samples (malignant 37.4\% / 36.8\%). The test set is used only for final evaluation.
+
+\section{Methodology}
+\textbf{Models.} Logistic Regression (LR), SVM with RBF kernel, and Random Forest (RF). Scaling (\texttt{StandardScaler}) is fitted inside a scikit-learn \texttt{Pipeline}, so it is learned only on training folds and cannot leak.
+\textbf{Tuning.} \texttt{GridSearchCV} with stratified 5-fold CV optimising recall: LR $C\in\{0.01,0.1,1,10,100\}$; SVM $C\in\{0.1,1,10,100\}$, $\gamma\in\{$scale, 0.001, 0.01, 0.1$\}$; RF \texttt{n\_estimators}$\in\{100,200,300\}$, \texttt{max\_depth}$\in\{$None, 5, 10$\}$.
+\textbf{Threshold study.} For the best model, out-of-fold (OOF) probabilities from 5-fold CV on the \emph{training} data give a precision--recall curve; we choose the highest threshold that reaches a target OOF recall, then apply it to the test set once.
+\textbf{Feature analysis.} LR coefficients, RF importances, and a with/without comparison after dropping one of each feature pair with $|r|>0.9$ (training data).
+
+\section{Implementation}
+Python with scikit-learn 1.x, pandas, NumPy and matplotlib; random seed 42 everywhere. All code is in the repository notebook. Selected hyper-parameters: LR $C=1$; SVM $C=10$, $\gamma=$ scale; RF depth 5, 100 trees. Cross-validated recall (mean$\pm$std): LR $0.953\pm0.040$, SVM $0.965\pm0.029$, RF $0.947\pm0.039$. Because the SVM had the best CV recall it was used for the threshold study.
+
+\section{Results}
+\begin{table}[h]
+\centering\caption{Test-set results (114 samples; 42 malignant), threshold 0.5.}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}\toprule
+Model&Acc&Prec&Rec&F1&AUC&FN/FP\\\midrule
+LR&0.965&0.975&0.929&0.951&0.996&3/1\\
+SVM (RBF)&0.974&1.000&0.929&0.963&0.993&3/0\\
+RF&0.974&1.000&0.929&0.963&0.995&3/0\\\bottomrule
+\end{tabular}
+\end{table}
+All three models reach the same test recall (39 of 42 malignant found) and differ only slightly elsewhere; with 114 test samples one case changes recall by 2.4 points, so the differences are not meaningful.
+
+\textbf{Threshold study (SVM).} On training OOF predictions, a target recall of 0.95 gives threshold 0.687, which is \emph{higher} than 0.5 and therefore does not make the model more sensitive (test recall stays 0.929). We therefore used the stricter target of OOF recall $\ge0.98$, giving threshold $0.141$. Applied once to the test set it finds 41 of 42 malignant tumours (recall 0.976, one false negative) at the cost of 6 false positives (precision 0.872, F1 0.921). Table~2 lists other thresholds descriptively; they were not used to select anything.
+\begin{table}[h]
+\centering\caption{SVM test results at different thresholds.}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}\toprule
+Threshold&Rec&Prec&F1&FN&FP\\\midrule
+0.687 (OOF rec.\ 0.95)&0.929&1.000&0.963&3&0\\
+0.5 (default)&0.929&1.000&0.963&3&0\\
+\textbf{0.141 (OOF rec.\ 0.98)}&\textbf{0.976}&0.872&0.921&1&6\\
+0.3&0.952&0.952&0.952&2&2\\
+0.1&0.976&0.820&0.891&1&9\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure*}[t]
+\centering\includegraphics[width=0.82\textwidth]{figures/fig_report.png}
+\caption{(a) Test ROC curves of the three models. (b) Precision and recall versus threshold for the SVM on training out-of-fold probabilities; dotted lines mark the two chosen thresholds.}
+\end{figure*}
+
+\textbf{Feature analysis.} Largest LR coefficients (standardised features): worst texture (1.43), radius error (1.23), worst symmetry (1.06), mean concave points (0.95), worst concavity (0.91). Top RF importances: worst area (0.153), worst concave points (0.135), worst radius (0.100), worst perimeter (0.088), mean concave points (0.084). Dropping 10 correlated features (20 remain) gave Table~3.
+\begin{table}[h]
+\centering\caption{All 30 vs.\ 20 features: CV recall / test recall.}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}\toprule
+Model&30 features&20 features\\\midrule
+LR&0.953 / 0.929&0.947 / 0.929\\
+SVM&0.965 / 0.929&0.959 / 0.952\\
+RF&0.947 / 0.929&0.912 / 0.881\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis}
+\textbf{Which model?} The three models are statistically indistinguishable on this small test set. SVM is preferred only because it had the highest CV recall; LR is almost as good and is directly interpretable.
+\textbf{Threshold trade-off.} Lowering the threshold from 0.5 to 0.141 removed two of three missed cancers but added six false alarms, i.e.\ the usual precision--recall trade-off. In screening, a false positive leads to further tests, whereas a false negative can delay treatment, so the lower threshold is defensible; the right operating point is a clinical decision. The result rests on a single test split with one fewer miss, so it is suggestive, not conclusive.
+\textbf{Features.} LR and RF rank different features highest. This is expected with highly correlated inputs: LR coefficients are shared among correlated features (and can be unstable), while RF importance concentrates on size/shape features such as worst area and concave points. Removing correlated features barely changed LR/SVM, but hurt RF (CV recall 0.947$\to$0.912), so reduction was not beneficial here; the SVM test recall increase (0.929$\to$0.952) equals one extra case and we do not treat it as a real gain.
+\textbf{Limitations.} Small dataset, single split, no external validation, and tuning on recall only; the threshold study uses the training set so the test set remained untouched until the end.
+
+\section*{AI Use Disclosure}
+An AI assistant (Claude, Anthropic) was used to help structure the project, debug code, suggest the threshold-study design and draft this report's LaTeX. All numbers were produced by running the code (notebook and an equivalent script with the same seed and splits); I reviewed the results and am able to explain every step.
+
+\begin{thebibliography}{9}\footnotesize
+\bibitem{wolberg} W.\,H. Wolberg, W.\,N. Street, O.\,L. Mangasarian, ``Breast Cancer Wisconsin (Diagnostic),'' UCI Machine Learning Repository, id 17.
+\bibitem{sklearn} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, 12:2825--2830, 2011.
+\end{thebibliography}
+\end{document}
