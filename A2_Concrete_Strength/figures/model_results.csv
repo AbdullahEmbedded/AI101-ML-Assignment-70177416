@@ -1,0 +1,11 @@
+Features,Model,CV RMSE mean,CV RMSE std,Test MAE,Test RMSE,Test R2
+Without engineered,Linear,10.627,0.477,7.746,9.796,0.628
+Without engineered,Poly+Ridge,6.18,0.51,5.004,7.099,0.804
+Without engineered,RandomForest,5.285,0.4,3.789,5.524,0.882
+Without engineered,GradientBoosting,4.811,0.485,2.837,4.402,0.925
+Without engineered,MLP,5.272,0.487,3.829,5.538,0.881
+With engineered,Linear,7.06,0.527,5.295,6.562,0.833
+With engineered,Poly+Ridge,4.858,0.455,4.079,5.702,0.874
+With engineered,RandomForest,5.274,0.317,3.712,5.388,0.887
+With engineered,GradientBoosting,4.769,0.373,2.737,4.181,0.932
+With engineered,MLP,4.733,0.555,3.35,5.348,0.889
