@@ -1,0 +1,17 @@
+model,params,val_pr_auc
+LogisticRegression,{'C': 0.1},0.732947761010616
+LogisticRegression,{'C': 1},0.9187390756493704
+LogisticRegression,{'C': 10},0.9590816766515138
+LogisticRegression,{'C': 100},0.9628601416331534
+LinearSVM,{'C': 0.01},0.7547127541278937
+LinearSVM,{'C': 0.1},0.9401433678993687
+LinearSVM,{'C': 1},0.9630521908059095
+LinearSVM,{'C': 10},0.9599543274410652
+LightGBM,"{'learning_rate': 0.05, 'n_estimators': 200, 'num_leaves': 15}",0.9346020189066792
+LightGBM,"{'learning_rate': 0.05, 'n_estimators': 200, 'num_leaves': 31}",0.9567887142032049
+LightGBM,"{'learning_rate': 0.05, 'n_estimators': 400, 'num_leaves': 15}",0.9482527895219555
+LightGBM,"{'learning_rate': 0.05, 'n_estimators': 400, 'num_leaves': 31}",0.9612940799683739
+LightGBM,"{'learning_rate': 0.1, 'n_estimators': 200, 'num_leaves': 15}",0.9438771158967686
+LightGBM,"{'learning_rate': 0.1, 'n_estimators': 200, 'num_leaves': 31}",0.9613684368844607
+LightGBM,"{'learning_rate': 0.1, 'n_estimators': 400, 'num_leaves': 15}",0.9536007929892669
+LightGBM,"{'learning_rate': 0.1, 'n_estimators': 400, 'num_leaves': 31}",0.9638385586349065
