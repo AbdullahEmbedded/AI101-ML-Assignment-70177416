@@ -1,0 +1,121 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=0.62in,top=0.65in,bottom=0.65in,columnsep=0.22in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,url,array}
+\usepackage[font=footnotesize,labelfont=bf,skip=2pt]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\centering\scshape\small}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\itshape\small}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{3pt}{1pt}
+\setlength{\parskip}{0pt}\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{5pt}\setlength{\floatsep}{4pt}\setlength{\intextsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\pagestyle{empty}
+\begin{document}
+\twocolumn[{\centering
+{\Large\bfseries A3: Dry Bean Variety Recognition from Shape Features\par}
+\vspace{2pt}
+{\small Abdullah \;|\; Roll No: 70177416 \;|\; Section: C \;|\; AI-101, The University of Lahore\par}
+{\footnotesize GitHub: \url{https://github.com/AbdullahEmbedded/AI101-ML-Assignment-70177416}\par}
+\vspace{4pt}}]
+\small
+\section{Introduction}
+Seed and food producers sort dry beans by variety, which is slow by hand. Koklu and Ozkan photographed grains of seven registered varieties and reduced each grain to 16 shape features \cite{koklu2020}. We train and compare four classifiers on these features and study class weighting and PCA. Our best model, an RBF-SVM, reaches a test macro-F1 of 0.9339, with most errors between Dermason and Sira.
+
+\section{Problem Statement}
+Input $X\in\mathbb{R}^{16}$ (shape features of one bean), output $y\in\{$Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira$\}$. This is supervised 7-class classification. The primary metric is macro-F1, because the classes are imbalanced (6.79:1) and each variety should count equally; accuracy and weighted-F1 are also reported.
+
+\section{Dataset Used}
+Dry Bean Dataset, UCI Machine Learning Repository, id 602 \cite{koklu2020,uci602}, loaded with \texttt{fetch\_ucirepo(id=602)}. Grain images were segmented and described by 12 geometric features (area, perimeter, axis lengths, aspect ratio, eccentricity, convex area, equivalent diameter, extent, solidity, roundness, compactness) and 4 shape factors. There are no missing values. 68 duplicate rows were kept because they are real grains. No other cleaning was done; features are standardised inside the modelling code (training statistics only).
+
+\section{Dataset Statistics}
+Table~\ref{tab:data} and Fig.~\ref{fig:main}(a) summarise the data. Area, ConvexArea, EquivDiameter, Perimeter and MinorAxisLength have the highest ANOVA F-scores on the training set (Area: 20{,}305; ConvexArea: 20{,}296), and 15 feature pairs have $|r|>0.95$ (Area--ConvexArea: 0.9999), so many features are redundant. The first two principal components explain 81.9\% of the variance and 8 components explain 99.93\%.
+
+\begin{table}[t]
+\centering\caption{Dataset statistics.}\label{tab:data}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Samples / features & 13,611 / 16 (all numeric) \\
+Classes (count) & Dermason 3546, Sira 2636, Seker 2027, \\
+ & Horoz 1928, Cali 1630, Barbunya 1322, \\
+ & Bombay 522 \\
+Missing values / duplicates & 0 / 68 (kept) \\
+Train / val / test & 9,527 / 2,042 / 2,042 (70/15/15) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised multi-class classification with four models: multinomial Logistic Regression (baseline), SVM with RBF kernel, Random Forest and an MLP. Logistic Regression, SVM and Random Forest were each trained with \texttt{class\_weight=None} and \texttt{'balanced'}; the MLP in scikit-learn has no such option and was trained once.
+\subsection{Data Split Approach}
+A stratified 70/15/15 train/validation/test split with seed 42 (class proportions match across splits). \texttt{StandardScaler} and PCA were fitted on the training set only. Hyperparameters were tuned by grid search on validation macro-F1 (models fitted on the training set). The (model, class weight) pair with the highest validation macro-F1 was selected, and every tuned model was evaluated once on the test set; the test set was never used for tuning or selection. No cross-validation was used.
+\subsection{Parameter Settings}
+Table~\ref{tab:params} lists search ranges and chosen values (56 configurations, 1.5 min on a laptop CPU). The MLP used early stopping (patience 15, max 500 iterations); Logistic Regression used max 3000 iterations. Software: scikit-learn 1.9.1, pandas 3.1.1, numpy 2.5.5.
+
+\begin{table}[t]
+\centering\caption{Search ranges and chosen values.}\label{tab:params}
+\scriptsize
+\begin{tabular}{@{}p{0.95cm}p{3.55cm}p{3.05cm}@{}}
+\toprule
+Model & Search range & Chosen (None / balanced) \\
+\midrule
+LogReg & $C\in\{0.01,0.1,1,10,100\}$ & $C=10$ / $C=100$ \\
+SVM-RBF & $C\in\{1,10,100\}$, $\gamma\in\{$scale, 0.01, 0.1$\}$ & $C,\gamma$ = 10, 0.1 / 100, 0.01 \\
+RF & trees $\{100,300\}$, depth $\{$None, 10, 20$\}$, leaf $\{1,2\}$ & trees, depth, leaf = 100, None, 1 / 300, 10, 2 \\
+MLP & hidden $\{(64),(128,64)\}$, $\alpha\in\{10^{-4},10^{-2}\}$ & $(64)$, $\alpha=0.01$ (one run) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\begin{table}[t]
+\centering\caption{Validation and test results (test set, $n=2042$, evaluated once). Sorted by validation macro-F1.}\label{tab:res}
+\scriptsize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Model & Weight & Val F1 & Test Acc & Test macro-F1 & Test w-F1 \\
+\midrule
+SVM-RBF & balanced & \textbf{0.9420} & 0.9226 & 0.9339 & 0.9229 \\
+MLP & -- & 0.9408 & 0.9212 & 0.9327 & 0.9213 \\
+SVM-RBF & None & 0.9407 & 0.9280 & 0.9382 & 0.9280 \\
+LogReg & None & 0.9388 & 0.9182 & 0.9304 & 0.9184 \\
+LogReg & balanced & 0.9361 & 0.9128 & 0.9277 & 0.9133 \\
+RF & None & 0.9348 & 0.9192 & 0.9309 & 0.9191 \\
+RF & balanced & 0.9341 & 0.9153 & 0.9282 & 0.9154 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig_report.png}
+\caption{(a) Class distribution. (b) Test confusion matrix of the selected SVM-RBF (balanced, $C{=}100$, $\gamma{=}0.01$). (c) Macro-F1 against the number of PCA components $k$ for the same SVM.}\label{fig:main}
+\end{figure*}
+
+\textbf{Main results.} All seven models lie within 0.0105 of each other in test macro-F1 (0.9277--0.9382), so the choice of model matters little here. The selected model (best validation score) is SVM-RBF with balanced weights: accuracy 0.9226, macro-F1 0.9339, weighted-F1 0.9229. Its per-class F1 is 1.000 (Bombay), 0.961 (Horoz), 0.948 (Seker), 0.927 (Cali), 0.916 (Dermason), 0.914 (Barbunya) and 0.873 (Sira); Sira has the lowest precision (0.842) and Bombay is recognised perfectly (precision and recall 1.000). The unweighted SVM had a higher test macro-F1 (0.9382), but it was not selected because its validation score was lower; differences of this size on 2,042 samples are probably within sampling noise (not tested).
+
+\textbf{Q1: Which varieties are confused, and why?} Dermason$\to$Sira is by far the most frequent error (54 of 532 Dermason beans, 10.2\%), followed by Sira$\to$Dermason (20), Barbunya$\to$Cali (12) and Cali$\to$Barbunya (10). Training-set means show why: Dermason and Sira are neighbouring size classes (Area 32,069 vs.\ 44,805; EquivDiameter 201.5 vs.\ 238.5; MinorAxisLength 165.6 vs.\ 191.0) with standard deviations of only 4,600 (Area), 12--15 and 9--12, so their class means are about 2.5 standard deviations apart and the tails overlap. Barbunya and Cali are even closer on the top features (EquivDiameter 297.1 vs.\ 308.8; MinorAxisLength 239.9 vs.\ 235.9). Bombay is much larger than all others (mean Area 173,260), hence its perfect score. The errors therefore come from genuinely overlapping shape distributions, not only from the model.
+
+\textbf{Q2: Does class weighting help?} No, not on the test set. Balanced weighting changed test macro-F1 by $-0.0027$ (LogReg), $-0.0027$ (RF) and $-0.0043$ (SVM), and test accuracy by $-0.0054$, $-0.0039$ and $-0.0054$, i.e.\ 0.4--0.5 percentage points of accuracy. On validation only the SVM gained ($+0.0013$), which is why it was selected. A likely reason is that the imbalance is moderate and the smallest class (Bombay) is already separable, so there is little to gain; we did not test this further.
+
+\textbf{Q3: How many PCA components?} With the selected SVM (hyperparameters not re-tuned), test macro-F1 was 0.8722 ($k{=}2$, 93.4\% of best), 0.8968 ($k{=}4$, 96.0\%) and 0.9339 for both $k{=}8$ and $k{=}16$ (100\%). The smallest tested $k$ keeping at least 98\% of the best macro-F1 is therefore $k=8$, on both validation and test. The values between 4 and 8 were not tested, so the true minimum may be lower.
+
+\textbf{Limitations.} One split and one seed, no confidence intervals; a small tuning grid; duplicate rows may appear in both training and test sets; the PCA grid is coarse; Bombay has only 78 test samples.
+
+\section{Conclusion}
+All models reached 0.93--0.94 test macro-F1, with an RBF-SVM chosen on validation (0.9339). Class weighting did not help on the test set, and 8 PCA components are enough to match all 16 features. Most errors are Dermason mistaken for Sira; richer features (e.g.\ colour or texture) or cross-validated tuning would be the next steps.
+
+\section*{\centering\scshape\small AI Use Disclosure}
+I used Claude (Anthropic) to help write the notebook code (data loading, split, tuning loop, plots) and to draft and typeset this LaTeX report from the outputs of my own notebook run. I ran the full notebook myself and every number here was taken from its printed outputs; I checked the numbers and the answers against the tables and plots, and I take full responsibility for this work.
+
+\begingroup\footnotesize
+\begin{thebibliography}{9}
+\bibitem{koklu2020} M. Koklu and I. A. Ozkan, ``Multiclass classification of dry beans using computer vision and machine learning techniques,'' \emph{Comput. Electron. Agric.}, vol. 174, 105507, 2020.
+\bibitem{uci602} UCI Machine Learning Repository, Dry Bean Dataset, id 602. \url{https://archive.ics.uci.edu/dataset/602/dry+bean+dataset}
+\bibitem{sk} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+\endgroup
+\end{document}
