@@ -1,0 +1,152 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=0.6in,top=0.6in,bottom=0.6in,columnsep=0.2in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,url,array}
+\usepackage[font=footnotesize,labelfont=bf,skip=2pt]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\centering\scshape\small}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\itshape\small}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{4pt}{1.5pt}
+\titlespacing*{\subsection}{0pt}{2pt}{1pt}
+\setlength{\parskip}{0pt}\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{4pt}\setlength{\floatsep}{3pt}\setlength{\intextsep}{3pt}
+\renewcommand{\arraystretch}{0.92}
+\pagestyle{empty}
+\begin{document}
+\twocolumn[{\centering
+{\Large\bfseries B2: Predicting Wine Critic Scores from Tasting Notes and Metadata\par}
+\vspace{2pt}
+{\small Abdullah \;|\; Roll No: 70177416 \;|\; Section: C \;|\; AI-101, The University of Lahore\par}
+{\footnotesize GitHub: \url{https://github.com/AbdullahEmbedded/AI101-ML-Assignment-70177416}\par}
+\vspace{3pt}}]
+\small
+\section{Introduction}
+Wine critics describe a wine in a short note and give it 80--100 points. We ask how well the score can be predicted from price, origin, variety, winery, taster and the words of the note \cite{kaggle}, and how much the note adds beyond price and origin. Our best model, LightGBM on combined features, reaches a test MAE of 1.1260 points and R$^2$ of 0.7812, against an MAE of 2.5290 for predicting the mean.
+
+\section{Problem Statement}
+Input $X$: one review (description text, price in USD, country, province, variety, winery, taster name). Output $y$: \texttt{points} (80--100). This is supervised regression. The success metrics are MAE (primary), RMSE and R$^2$. Constraints: price is missing for 7\% of reviews, and the raw file contains thousands of exact duplicates that must be removed before splitting.
+
+\section{Dataset Used}
+\emph{Wine Reviews} (WineEnthusiast), Kaggle \texttt{zynicide/wine-reviews}, file \texttt{winemag-data-130k-v2.csv}: 129,971 reviews, 13 columns. The tasting note has about 40 words. Preprocessing: the row-index column was dropped; \textbf{9,983 exact duplicate reviews (7.68\%) were removed before the split}, leaving 119,988; missing categories became ``missing''; price was log-transformed.
+
+\section{Dataset Statistics}
+\begin{table}[t]
+\centering\caption{Dataset statistics (after de-duplication).}\label{tab:data}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Reviews & 119,988 (raw 129,971) \\
+Train / val / test & 95,990 / 11,999 / 11,999 (80/10/10) \\
+Points & mean 88.44, std 3.09, range 80--100 \\
+Price (USD) & median 25.0, range 4--3300, 7.00\% missing \\
+Other missing (\%) & taster 20.77, region\_1 16.30, country 0.05 \\
+Categories & 43 countries, 707 varieties, 16,757 wineries, \\
+ & 19 tasters \\
+Description length & mean 40.4 words (median 40, max 135) \\
+Features & metadata 186, text 20,000, combined 20,186 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:data} and Fig.~\ref{fig:main}(a) summarise the data. Points are roughly bell-shaped around 88; scores of 95--100 are rare (about 2\% of reviews in the test set). Points correlate with log(price) (Pearson 0.6177, Spearman 0.6124, $n=111{,}593$; with raw price only 0.4165) and with description length (Pearson 0.5218; about 26 words at 80 points against 69.5 at 100). The most frequent countries are the US (50,457 reviews), France and Italy, and the most frequent varieties Pinot Noir (12,278), Chardonnay and Cabernet Sauvignon.
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised regression with a mean-prediction baseline, Ridge regression, Linear SVR (squared $\epsilon$-insensitive loss, $\epsilon=0$) and LightGBM \cite{lightgbm} on the combined features (scikit-learn \cite{sk}). Features: $\log(\text{price})$ with median imputation plus a missing-indicator, standardised; one-hot encoding of the top 20/40/50/50/25 categories of country, province, variety, winery and taster (others grouped as ``other''); TF-IDF on the description (word 1--2-grams, 20,000 features, English stop words removed, sublinear tf).
+\subsection{Data Split Approach}
+Random 80/10/10 split with seed 42 after de-duplication. The imputer, scaler, encoders and TF-IDF vocabulary were fitted on the training split only, and models were trained on the target minus the training mean. Hyper-parameters were chosen by validation MAE, the best model by validation MAE, and the test set was used once. No cross-validation was used.
+\subsection{Parameter Settings}
+See Table~\ref{tab:params}. LightGBM used learning rate 0.1, \texttt{colsample\_bytree} 0.3 and \texttt{subsample} 0.8. Runtime: CPU only (8 cores, Windows 11, Python 3.12.10, scikit-learn 1.9.1, LightGBM 4.7.0); the notebook took 18.3 min, of which LightGBM tuning took 440 s.
+
+\begin{table}[t]
+\centering\caption{Search ranges and chosen values.}\label{tab:params}
+\scriptsize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{1.9cm}c@{}}
+\toprule
+Model & Search range & Chosen & Val MAE \\
+\midrule
+Mean & -- & -- & 2.5250 \\
+Ridge & $\alpha\in\{0.3,1,3,10\}$ & $\alpha=1$ & 1.1829 \\
+LinSVR & $C\in\{0.03,0.1,0.3\}$ & $C=0.3$ & 1.1808 \\
+LGBM & leaves $\{31,63\}$, up to 1000 trees, early stopping 50 & 63 leaves, 632 trees & 1.1367 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\begin{table}[t]
+\centering\caption{Test results ($n=11{,}999$), sorted by validation MAE.}\label{tab:res}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Val MAE & Test MAE & Test RMSE & Test R$^2$ \\
+\midrule
+LightGBM & 1.1367 & \textbf{1.1260} & \textbf{1.4465} & \textbf{0.7812} \\
+Linear SVR & 1.1808 & 1.1668 & 1.4956 & 0.7661 \\
+Ridge & 1.1829 & 1.1702 & 1.4991 & 0.7650 \\
+Mean baseline & 2.5250 & 2.5290 & 3.0923 & $-0.0000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[t]
+\centering\caption{Ablation on the test set.}\label{tab:abl}
+\scriptsize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Model & Features & MAE & RMSE & R$^2$ \\
+\midrule
+LightGBM & metadata & 1.7508 & 2.2263 & 0.4817 \\
+LightGBM & text & 1.3142 & 1.6735 & 0.7071 \\
+LightGBM & combined & \textbf{1.1260} & \textbf{1.4465} & \textbf{0.7812} \\
+Ridge & metadata & 1.8291 & 2.3154 & 0.4394 \\
+Ridge & text & 1.3236 & 1.6860 & 0.7027 \\
+Ridge & combined & 1.1702 & 1.4991 & 0.7650 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[t]
+\centering\caption{LightGBM on the test set by points band.}\label{tab:band}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Band & $n$ & MAE & Ridge MAE & Mean actual & Mean pred. \\
+\midrule
+80--84 & 1,216 & 1.419 & 1.525 & 83.14 & 84.25 \\
+85--89 & 6,248 & 1.013 & 1.035 & 87.15 & 87.40 \\
+90--94 & 4,299 & 1.166 & 1.226 & 91.42 & 90.76 \\
+95--100 & 236 & 1.885 & 1.915 & 95.66 & 93.87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig_report.png}
+\caption{(a) Distribution of points. (b) Test MAE by feature set (ablation). (c) Test MAE per points band.}\label{fig:main}
+\end{figure*}
+
+\textbf{Main result.} LightGBM was best on validation and test (Table~\ref{tab:res}): MAE 1.1260, RMSE 1.4465, R$^2$ 0.7812, against a test standard deviation of 3.09. Linear SVR and Ridge are close to each other (MAE 1.1668 and 1.1702), about 0.04 MAE worse than LightGBM. The mean baseline has an R$^2$ of 0 by construction.
+
+\textbf{Q1: What does the tasting note add beyond price and origin?} A lot. With LightGBM, metadata alone gives MAE 1.7508 and R$^2$ 0.4817; adding the note lowers the MAE to 1.1260 (36\% lower) and raises R$^2$ to 0.7812 (Table~\ref{tab:abl}). Ridge shows the same pattern (MAE 1.8291 to 1.1702, R$^2$ 0.4394 to 0.7650). The note alone is already strong (LightGBM MAE 1.3142, R$^2$ 0.7071), and the metadata still improve on it (MAE $-0.1882$ for LightGBM), so the two sources are complementary. Metadata includes the taster name, so part of the metadata signal is an individual critic's scoring habit.
+
+\textbf{Q2: Which words move the score?} Ridge coefficients are positive for praise words: \texttt{gorgeous} (7.679), \texttt{superb}, \texttt{delicious}, \texttt{beautiful}, \texttt{complex}, \texttt{stunning}, \texttt{rich}. They are negative for faults: \texttt{lacks} ($-5.862$), \texttt{sour}, \texttt{weird}, \texttt{disappointing}, \texttt{puckering}, \texttt{odd}, \texttt{oxidized}, \texttt{watery}. Numbers such as \texttt{94}, \texttt{96} and \texttt{2023} also rank high; we did not check how they occur in the notes (they may be score ranges or drinking windows). Among metadata, taster identity has the largest coefficients (e.g.\ $-1.760$ and $+1.759$ for two tasters), which shows critics use the scale differently. Coefficients show association, not cause.
+
+\textbf{Q3: Why are the extremes predicted worst?} Table~\ref{tab:band} shows the highest MAE for 95--100 points (1.885) and the second highest for 80--84 (1.419), against 1.013 and 1.166 in the middle bands; the mean baseline reaches 7.226 at 95--100. This is regression to the mean: the features explain only part of a critic's judgement, so predictions are pulled towards 88.4. Very high scores are predicted too low on average (93.87 against 95.66 actual) and low scores too high (84.25 against 83.14). Extremes also have few training examples (only 236 test reviews in 95--100, about 2\%), and squared-error training is dominated by the dense middle. We did not evaluate 80--82 separately.
+
+\textbf{Q4: What without de-duplication?} In a demonstration with the same Ridge model on a random split of the raw file, 12.10\% of test reviews (1,573 of 12,998) had an exact copy in the training set. On these rows the MAE was 0.9744, against 1.1881 on rows without a copy, so memorised reviews look easier. Over the whole raw test set the effect was small (MAE 1.1622, R$^2$ 0.7674, against 1.1702 and 0.7650 on our clean split) because Ridge cannot memorise much; these two test sets are different samples, so the comparison is only indicative. A flexible model such as LightGBM could exploit the copies more, but we did not test this.
+
+\textbf{Limitations.} One random split and no confidence intervals; small grids, with LightGBM's 63 leaves and Linear SVR's $C=0.3$ at the edge of their ranges; 33 reviews with identical descriptions remain; the demonstration used only Ridge; an MLP on sentence embeddings was not tried.
+
+\section{Conclusion}
+LightGBM on combined metadata and TF-IDF features worked best (test MAE 1.1260, RMSE 1.4465, R$^2$ 0.7812), and the tasting note lowered the MAE by about 36\% compared with metadata alone. Extreme scores are predicted worst because of regression to the mean, and duplicates make test scores look better for the reviews affected. Next we would try sentence embeddings, cross-validation and wider tuning.
+
+\section*{\centering\scshape\small AI Use Disclosure}
+I used Claude (Anthropic) to help write the notebook code (data loading, de-duplication, feature building, ColumnTransformer/TF-IDF pipeline, tuning loop, ablation, error analysis and plots) and to draft and typeset this LaTeX report from the outputs of my own notebook run. I ran the full notebook myself, and every number here was taken from its printed outputs; I checked the numbers and the answers against the tables and plots, and I take full responsibility for this work.
+
+\begingroup\footnotesize
+\begin{thebibliography}{9}
+\bibitem{kaggle} Zackthoutt, ``Wine Reviews,'' Kaggle dataset, \url{kaggle.com/datasets/zynicide/wine-reviews} (data from WineEnthusiast).
+\bibitem{sk} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{lightgbm} G. Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in \emph{NeurIPS}, 2017.
+\end{thebibliography}
+\endgroup
+\end{document}
