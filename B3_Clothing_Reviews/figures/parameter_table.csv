@@ -1,0 +1,7 @@
+model,class_weight,search range,chosen,val macro-F1
+LogisticRegression,None,"{'C': [0.1, 1, 10]}",{'C': 10},0.4471
+LogisticRegression,balanced,"{'C': [0.1, 1, 10]}",{'C': 1},0.4881
+LinearSVM,None,"{'C': [0.03, 0.1, 0.3, 1]}",{'C': 1},0.4351
+LinearSVM,balanced,"{'C': [0.03, 0.1, 0.3, 1]}",{'C': 0.1},0.481
+LightGBM,None,"{'num_leaves': [15, 31]}","{'num_leaves': 15, 'n_trees': 167}",0.4371
+LightGBM,balanced,"{'num_leaves': [15, 31]}","{'num_leaves': 31, 'n_trees': 164}",0.4651

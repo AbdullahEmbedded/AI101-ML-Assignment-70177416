@@ -1,0 +1,19 @@
+model,class_weight,params,val_macro_f1
+LogisticRegression,None,{'C': 0.1},0.24901002232366815
+LogisticRegression,None,{'C': 1},0.4181067521826054
+LogisticRegression,None,{'C': 10},0.4470876823446831
+LogisticRegression,balanced,{'C': 0.1},0.4501983776444064
+LogisticRegression,balanced,{'C': 1},0.4881343659673716
+LogisticRegression,balanced,{'C': 10},0.4667634694980629
+LinearSVM,None,{'C': 0.03},0.3104068135305377
+LinearSVM,None,{'C': 0.1},0.3994831968148115
+LinearSVM,None,{'C': 0.3},0.43273636269919014
+LinearSVM,None,{'C': 1},0.4351241475225704
+LinearSVM,balanced,{'C': 0.03},0.47323550343238674
+LinearSVM,balanced,{'C': 0.1},0.48103493999140234
+LinearSVM,balanced,{'C': 0.3},0.4726394040397177
+LinearSVM,balanced,{'C': 1},0.449766805264238
+LightGBM,None,"{'num_leaves': 15, 'n_trees': 167}",0.43712817999387665
+LightGBM,None,"{'num_leaves': 31, 'n_trees': 102}",0.4293114883134521
+LightGBM,balanced,"{'num_leaves': 15, 'n_trees': 302}",0.46127316502645943
+LightGBM,balanced,"{'num_leaves': 31, 'n_trees': 164}",0.465122326211172

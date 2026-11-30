@@ -1,0 +1,4 @@
+model,delta macro-F1 (balanced - None),delta accuracy (balanced - None),delta recall of 1-star,delta recall of 5-star
+LightGBM,0.0216,-0.0259,0.0732,-0.118
+LinearSVM,0.0356,0.0094,0.1789,-0.0117
+LogisticRegression,0.043,-0.0062,0.2439,-0.0904
