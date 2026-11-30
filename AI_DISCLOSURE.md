@@ -11,3 +11,7 @@ I used Claude (Anthropic) to help write the notebook code (data loading, split, 
 
 ## B1 Fraudulent Job Postings
 I used Claude (Anthropic) to help write the notebook code (data loading, feature building, ColumnTransformer/TF-IDF pipeline, tuning loop, threshold selection, ablation and plots) and to draft and typeset the LaTeX report from the outputs of my own notebook run. I ran the full notebook myself, and every number in the report was taken from its printed outputs; I checked the numbers and the answers against the tables and plots, and I take full responsibility for this work.
+
+## B2 Wine Reviews
+I used Claude (Anthropic) to help write the notebook code (data loading, de-duplication, feature building, ColumnTransformer/TF-IDF pipeline, tuning loop, ablation, error analysis and plots). I verified the notebook by running it with Restart & Run All, reading every output, and checking that all fitting is done on the training split only and that duplicates are removed before the split. All reported numbers come from my own run.  I take full responsibility for this work.
+
