@@ -1,0 +1,4 @@
+,n,mean_points,std_points
+train,95990,88.435,3.095
+validation,11999,88.501,3.076
+test,11999,88.443,3.092

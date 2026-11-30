@@ -1,0 +1,10 @@
+model,params,val_mae
+Ridge,{'alpha': 0.3},1.2000185978175184
+Ridge,{'alpha': 1},1.1829331457858305
+Ridge,{'alpha': 3},1.1862160731717064
+Ridge,{'alpha': 10},1.2286839612733027
+LinearSVR,{'C': 0.03},1.2620729282609664
+LinearSVR,{'C': 0.1},1.1988628526199305
+LinearSVR,{'C': 0.3},1.1807577964525064
+LightGBM,"{'num_leaves': 31, 'n_trees': 993}",1.1483763897121264
+LightGBM,"{'num_leaves': 63, 'n_trees': 632}",1.1367060289172515
