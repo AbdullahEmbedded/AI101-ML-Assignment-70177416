@@ -1,0 +1,3 @@
+Model,Decoding,sacreBLEU,chrF,Decode time (s)
+Model 1 (GRU + attention),greedy,0.52,11.03,103
+Model 1 (GRU + attention),beam k=4,0.49,10.18,825

@@ -1,0 +1,7 @@
+Step,Pairs,Removed
+Raw pairs,753913,0
+After removing empty pairs,753913,0
+After removing duplicate pairs,724408,29505
+After removing length ratio > 3,719690,4718
+After removing sentences > 30 words,432566,287124
+After removing targets with no Urdu script,431215,1351

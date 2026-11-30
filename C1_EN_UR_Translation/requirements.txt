@@ -1,0 +1,12 @@
+numpy
+pandas
+pyarrow
+matplotlib
+torch
+sentencepiece
+sacrebleu
+transformers
+datasets
+arabic-reshaper
+python-bidi
+jupyter

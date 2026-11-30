@@ -1,0 +1,202 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[top=0.7in,bottom=0.75in,left=0.65in,right=0.65in,columnsep=0.22in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{titlesec}
+\usepackage[font=footnotesize,labelfont=bf,skip=3pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3.5pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\titleformat{\section}{\centering\footnotesize\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\titleformat{\subsection}[runin]{\itshape\small}{\thesubsection}{0.4em}{}[.]
+\titlespacing*{\subsection}{0pt}{3pt}{0.6em}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\LARGE\bfseries C1: English-to-Urdu Neural Machine Translation\par}
+\vspace{3pt}
+{\small AI-101 Machine Learning Assignment, Pool C (Sequence-to-Sequence)\par}
+\vspace{4pt}
+{\normalsize Abdullah \quad|\quad Roll No.\ 70177416 \quad|\quad Section: \underline{\hspace{1.5cm}}\par}
+{\small The University of Lahore, Department of Intelligent Systems\par}
+{\small Repository: \url{https://github.com/AbdullahEmbedded/AI101-ML-Assignment-70177416}\par}
+\end{center}
+\vspace{4pt}
+]
+
+\section{Introduction}
+Machine translation converts text from one language into another. Urdu is written right-to-left, uses subject-object-verb order and has rich morphology, so word-for-word translation fails. I built a GRU encoder-decoder with Bahdanau attention (Model 1) and evaluated it with greedy and beam search on the 2,000 official OPUS-100 test pairs. \textbf{Main finding:} in this reduced run (5,000 training pairs, 2 epochs, CPU only) the model did not learn to translate (sacreBLEU 0.52, chrF 11.03); it mostly produced repeated phrases that ignore the source, and the pretrained comparison was not run.
+
+\section{Problem Statement}
+Input $X$: an English sentence. Output $y$: its Urdu translation, a token sequence. Task type: supervised sequence-to-sequence learning. Success metrics: sacreBLEU \cite{post} and chrF on the test set. Constraints: OPUS-100 is noisy (subtitles, software strings, religious text), so cleaning is part of the task, and the available compute was a laptop CPU without a GPU.
+
+\section{Dataset Used}
+OPUS-100, English--Urdu (\texttt{en-ur}), Hugging Face \texttt{Helsinki-NLP/opus-100} \cite{zhang}. It was collected from the OPUS corpus collection and has 753,913 training, 2,000 validation and 2,000 test pairs; the licence is given on the dataset card. Cleaning removed empty pairs, duplicate pairs, pairs with a length ratio above 3, sentences longer than 30 words, and targets with no Urdu script (Table~\ref{tab:clean}). The test set was not filtered, so all 2,000 official test pairs are scored.
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} gives sentence lengths in words. On the 5,000-pair training subset the word vocabulary is 9,515 (English) and 7,167 (Urdu), and the test out-of-vocabulary rate is 13.82\% and 9.40\%. After BPE with 8,000 pieces per language the unknown-token rate on the test set is 0.008\% (English) and 1.558\% (Urdu); English sources have a mean of 17.9 subword tokens (95th percentile 32).
+
+\begin{table}[t]
+\centering
+\caption{Training-data cleaning log (pairs remaining).}
+\label{tab:clean}
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Step & Pairs\\
+\midrule
+Raw training pairs & 753,913\\
+Remove empty pairs & 753,913\\
+Remove duplicates & 724,408\\
+Remove length ratio $>3$ & 719,690\\
+Remove sentences $>30$ words & 432,566\\
+Remove targets with no Urdu script & 431,215\\
+\midrule
+Training subset used (seed 42) & 5,000\\
+Validation (cleaned from 2,000) & 1,331\\
+Test (official, unfiltered) & 2,000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Sentence length in words (mean / median).}
+\label{tab:stats}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Set & English & Urdu\\
+\midrule
+Raw train & 24.09 / 20 & 29.21 / 23\\
+Cleaned train subset & 13.69 / 13 & 15.87 / 15\\
+Test & 17.95 / 12 & 21.61 / 15\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Learning setting}
+Supervised sequence-to-sequence learning. Model 1 is a bidirectional GRU encoder and a GRU decoder with Bahdanau (additive) attention \cite{bahdanau}, trained with teacher forcing and early stopping on validation loss. Text is tokenised with SentencePiece BPE \cite{kudo} (8,000 pieces per language): rare and morphologically rich Urdu words are split into known pieces, which keeps the vocabulary small and avoids most unknown tokens. Model 2, the pretrained MarianMT \texttt{opus-mt-en-ur} \cite{tiedemann}, is part of the notebook but was switched off in this run.
+
+\subsection{Data split approach}
+The official OPUS-100 splits are used. A cleaned random subset of the training split (seed 42) trains the model, the cleaned validation split is used only for early stopping, and the test split is used once for the final scores. Tokenisers are fitted on the training subset only. Decoding compares greedy search with beam search ($k=4$, length-normalised).
+
+\subsection{Parameter settings}
+Table~\ref{tab:params} lists the settings. Model 1 has 17,627,968 parameters. Hardware: CPU only (no GPU); training took 9.3 minutes.
+
+\begin{table}[t]
+\centering
+\caption{Model 1 parameter settings.}
+\label{tab:params}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Component & Setting\\
+\midrule
+Tokeniser & BPE, 8,000 pieces per language\\
+Encoder & bi-GRU, embedding 256, hidden 256/dir.\\
+Decoder & GRU, hidden 512, attention size 256\\
+Dropout / optimiser & 0.3 / Adam, lr 0.001, clip 1.0\\
+Batch / epochs & 128 / max 2 (ran 2), patience 3\\
+Decoding & greedy; beam $k=4$, max 100 tokens\\
+Seed & 42\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Training loss fell from 6.380 to 5.103 and validation loss from 6.426 to 6.060 over the two epochs (Fig.~\ref{fig:loss}, left). Validation loss was still falling, so training stopped because of the epoch limit and not because of early stopping. Table~\ref{tab:res} gives the test scores and Table~\ref{tab:err} an error profile. Model 2 was not evaluated, so there is no measured gap to the pretrained model.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.40\textwidth]{figs/loss.png}\hspace{0.04\textwidth}
+\includegraphics[width=0.46\textwidth]{figs/bucket.png}
+\caption{Left: Model 1 training and validation loss. Right: sacreBLEU by source-length bucket (words) on the 2,000 test pairs (446, 457, 469 and 628 sentences per bucket).}
+\label{fig:loss}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Test results on 2,000 pairs.}
+\label{tab:res}
+\footnotesize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Model & Decoding & BLEU & chrF & Time (s)\\
+\midrule
+Model 1 & greedy & 0.52 & 11.03 & 103\\
+Model 1 & beam $k=4$ & 0.49 & 10.18 & 825\\
+Model 2 (MarianMT) & -- & not run & not run & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Error profile of Model 1 (2,000 outputs).}
+\label{tab:err}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Measure & Greedy & Beam\\
+\midrule
+Outputs with a repeated trigram & 1,222 & 1,437\\
+Outputs containing \texttt{<unk>} & 0 & 20\\
+Outputs with Latin letters / empty & 0 / 0 & 0 / 0\\
+Mean length ratio (hyp/ref) & 1.944 & 2.380\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figs/examples.png}
+\caption{Four of the ten example translations in the notebook (Model 1 with beam search; long outputs are cut with ``...'').}
+\label{fig:ex}
+\end{figure*}
+
+\subsection{Analysis}
+\textbf{Gap to the pretrained model and contamination.} The gap could not be measured, because MarianMT was not run. Model 1's scores are close to zero (BLEU 0.52, chrF 11.03). It was trained on 5,000 pairs for two epochs, far below the 50,000 to 100,000 pairs planned, and validation loss was still decreasing, so the model is under-trained. The pretrained model was trained on OPUS data, so it may have seen sentences similar to the OPUS-100 test pairs; I cannot verify this, so it remains a possibility that a comparison would have to account for.
+
+\textbf{Dominant errors.} Repetition dominates: 1,222 greedy outputs (61.1\%) and 1,437 beam outputs (71.9\%) contain a repeated trigram, and outputs are on average 1.944 and 2.380 times longer than the references. Unknown tokens are rare (0 and 20 outputs) and no output contains untranslated Latin text. In the ten notebook examples, every output starts with ``\emph{aur}'' (and, 7 times) or ``\emph{kya}'' (what/did, 3 times) whatever the source says, and none reproduces the source meaning (the closest, for ``So fear Allah, and obey me'', shares only the word Allah), so the output is looping text and not a translation. The attention heat-maps are diffuse and put most weight on the final \texttt{</s>} source token, so the model has not learned word alignment. Word-order quality cannot be judged for this reason.
+
+\textbf{Length and beam search.} BLEU by length bucket (greedy) is 0.16 (1--5 words), 0.41 (6--10), 0.32 (11--20) and 0.65 (21+); all values are below 1 BLEU, so the differences are noise and show no reliable length trend. Beam search did not help: BLEU 0.49 vs 0.52 and chrF 10.18 vs 11.03, it took 825 s against 103 s, and it produced more repetition and longer outputs. For an under-trained model, a likely reason is that beam search finds the high-probability repetitive loops that the model prefers.
+
+\textbf{Limitations.} A 5,000-pair subset and two epochs on a CPU; one run; Model 2 not evaluated; BLEU is a weak metric for Urdu; OPUS-100 is noisy and partly religious text, and some references equal the source (for example ``paper size'').
+
+\section{Conclusion}
+The pipeline works end to end (cleaning, BPE, attention model, beam search, scoring), but this reduced run produced an under-trained model (BLEU 0.52, chrF 11.03) that repeats phrases and ignores the source. The next step is the full run on a GPU with 80,000 pairs and up to 15 epochs, the MarianMT comparison, and a repetition penalty during decoding.
+
+\section*{\centering\footnotesize\scshape AI Use Disclosure}
+I used Claude (Anthropic) for building the structure and code of the C1 notebook (data cleaning, tokenisation, the GRU attention model, decoding, evaluation and plots) and for help with drafting the wording of this report. The following parts were generated or substantially assisted by AI: the notebook code cells for sections 2 to 9 and the draft text of the analysis and conclusion. I verified this content by running the notebook from top to bottom on my laptop, reading every output, checking each number in this report against my notebook output, and checking the code against the library documentation. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{zhang} B. Zhang, P. Williams, I. Titov and R. Sennrich, ``Improving massively multilingual neural machine translation and zero-shot translation,'' in \emph{Proc. ACL}, 2020. Dataset: \url{https://huggingface.co/datasets/Helsinki-NLP/opus-100}.
+\bibitem{bahdanau} D. Bahdanau, K. Cho and Y. Bengio, ``Neural machine translation by jointly learning to align and translate,'' in \emph{Proc. ICLR}, 2015.
+\bibitem{kudo} T. Kudo and J. Richardson, ``SentencePiece: A simple and language independent subword tokenizer,'' in \emph{Proc. EMNLP: System Demonstrations}, 2018.
+\bibitem{tiedemann} J. Tiedemann and S. Thottingal, ``OPUS-MT: Building open translation services for the world,'' in \emph{Proc. EAMT}, 2020.
+\bibitem{post} M. Post, ``A call for clarity in reporting BLEU scores,'' in \emph{Proc. WMT}, 2018 (sacreBLEU).
+\end{thebibliography}
+
+\end{document}
