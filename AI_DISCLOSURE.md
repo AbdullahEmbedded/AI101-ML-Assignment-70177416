@@ -15,3 +15,5 @@ I used Claude (Anthropic) to help write the notebook code (data loading, feature
 ## B2 Wine Reviews
 I used Claude (Anthropic) to help write the notebook code (data loading, de-duplication, feature building, ColumnTransformer/TF-IDF pipeline, tuning loop, ablation, error analysis and plots). I verified the notebook by running it with Restart & Run All, reading every output, and checking that all fitting is done on the training split only and that duplicates are removed before the split. All reported numbers come from my own run.  I take full responsibility for this work.
 
+## B3 Clothing Review Ratings
+I used Claude (Anthropic) to help write the notebook code (data loading, cleaning, feature building, ColumnTransformer/TF-IDF pipeline, tuning loop, class-weight comparison, ablation, 3-class re-framing and plots). I verified the notebook by running it with Restart & Run All, reading every output, and checking that all fitting is done on the training split only and that Recommended IND is not used as an input. All reported numbers come from my own run. I take full responsibility for this work.
