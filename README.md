@@ -11,7 +11,7 @@
 
 ## Tasks attempted
 
-**Graded tasks (one per pool):** A1 (Pool A), B1 (Pool B), C3 (Pool C)  <!-- CHANGE to your three graded tasks -->
+**Graded tasks (one per pool):** A2 (Pool A), B1 (Pool B), C3 (Pool C)  <!-- CHANGE to your three graded tasks -->
 
 All nine tasks were attempted. The six tasks that are not graded count towards the bonus.
 
