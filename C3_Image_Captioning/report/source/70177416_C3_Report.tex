@@ -1,0 +1,207 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[top=0.7in,bottom=0.75in,left=0.65in,right=0.65in,columnsep=0.22in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{titlesec}
+\usepackage[font=footnotesize,labelfont=bf,skip=3pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3.5pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\titleformat{\section}{\centering\footnotesize\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\titleformat{\subsection}[runin]{\itshape\small}{\thesubsection}{0.4em}{}[.]
+\titlespacing*{\subsection}{0pt}{3pt}{0.6em}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\LARGE\bfseries C3: Image Captioning with a CNN Encoder and an LSTM Decoder\par}
+\vspace{3pt}
+{\small AI-101 Machine Learning Assignment, Pool C (Sequence-to-Sequence, image to text)\par}
+\vspace{4pt}
+{\normalsize Abdullah \quad|\quad Roll No.\ 70177416 \quad|\quad Section: \underline{\hspace{1.5cm}}\par}
+{\small The University of Lahore, Department of Intelligent Systems\par}
+{\small Repository: \url{https://github.com/AbdullahEmbedded/AI101-ML-Assignment-70177416}\par}
+\end{center}
+\vspace{4pt}
+]
+
+\section{Introduction}
+Image captioning describes a picture in a short sentence: a convolutional network turns the image into a feature vector and a recurrent network writes the caption word by word. I trained two ``merge'' captioners on Flickr8k that differ only in the frozen CNN encoder (ResNet-50 and EfficientNet-B0) and compared greedy search with beam search. \textbf{Main finding:} beam search raised BLEU-4 from 17.11 to 18.62 for Model 1, but the captions became more generic, and the models over-use singular ``man'' and colour words while rarely counting.
+
+\section{Problem Statement}
+Input $X$: an image. Output $y$: a caption, a sequence of words. Task type: supervised sequence-to-sequence learning (image to text). Success metric: corpus BLEU-1 to BLEU-4 \cite{papineni} against the five human captions of each test image. Constraints: only 8,091 images, short and repetitive captions, and a tendency of captioners to produce safe, generic sentences.
+
+\section{Dataset Used}
+Flickr8k, Kaggle \texttt{adityajn105/flickr8k} \cite{hodosh}: 8,091 Flickr photographs, each with five crowd-sourced captions (40,455 captions); the licence is given on the Kaggle page. Captions were lowercased, punctuation was removed, and \texttt{<start>} / \texttt{<end>} tokens were added. The vocabulary was built from the training captions only, and words seen fewer than 5 times became \texttt{<unk>}.
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} summarises the data and Fig.~\ref{fig:stats} shows the caption-length distribution and the most frequent words (``a'' 47,007; ``in'' 14,059; ``the'' 13,601; ``dog'' 5,981; ``man'' 5,331). The frequency threshold cut the vocabulary from 7,435 words to 2,552; 2.14\% of training tokens are \texttt{<unk>}.
+
+\begin{table}[t]
+\centering
+\caption{Dataset statistics.}
+\label{tab:stats}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Images / captions & 8,091 / 40,455 (5 per image)\\
+Train / val / test images & 6,000 / 1,000 / 1,091\\
+Train / val / test captions & 30,000 / 5,000 / 5,455\\
+Caption length (train) & mean 10.83, median 10, 95th pct 18, max 37\\
+Vocabulary & 7,435 $\to$ 2,552 (\(\geq\)5 times), +4 special\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.485\textwidth]{figs/stats.png}\hspace{0.02\textwidth}
+\includegraphics[width=0.45\textwidth]{figs/loss.png}
+\caption{Left: caption-length distribution and the 15 most frequent training words. Right: training and validation loss of both models.}
+\label{fig:stats}
+\end{figure*}
+
+\section{Methodology}
+\subsection{Learning setting}
+Supervised learning. A frozen ImageNet CNN extracts one feature vector per image, computed once and cached: ResNet-50 (2,048 values, Model 1) \cite{he} or EfficientNet-B0 (1,280 values, Model 2) \cite{tan}. The decoder is the ``merge'' architecture \cite{tanti}: the image feature goes through a dense layer, the caption prefix goes through an embedding and an LSTM, the two vectors are added, and a dense layer with a softmax predicts the next word. Model 2 changes only the CNN backbone, so the effect of the encoder can be measured. Decoding uses greedy search and beam search with $k=3$ and $k=5$ (average log-probability, no \texttt{<unk>} output).
+
+\subsection{Data split approach}
+The split is by image (6,000 / 1,000 / 1,091 images, seed 42), so all five captions of an image stay in one set. The validation set is used only for early stopping (patience 3) and the test set is used once for the final scores. The CNNs are frozen, so no image information leaks.
+
+\subsection{Parameter settings}
+Table~\ref{tab:params} lists the settings. The models have 2,427,900 (Model 1) and 2,231,292 (Model 2) trainable parameters. Hardware: Google Colab, NVIDIA A100 GPU; feature extraction took 27 s (ResNet-50) and 24 s (EfficientNet-B0), and training took 0.4 minutes per model.
+
+\begin{table}[t]
+\centering
+\caption{Parameter settings (both models).}
+\label{tab:params}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Component & Setting\\
+\midrule
+Image branch & dropout 0.5, dense 256, ReLU\\
+Text branch & embedding 256, LSTM 256, dropout 0.5\\
+Merge / output & add, dense 256 + ReLU, softmax over 2,556\\
+Optimiser & Adam, lr 0.001, gradient clip 5.0\\
+Training & batch 64, max 20 epochs, patience 3\\
+Preprocessing & min word frequency 5, max 40 words\\
+Decoding & greedy; beam $k=3$ and $k=5$\\
+Seed & 42\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Both models trained for 10 epochs; validation loss was lowest at epoch 7 (2.781 for Model 1, 2.797 for Model 2) while training loss kept falling to 2.206 and 2.224, so early stopping limited overfitting (Fig.~\ref{fig:stats}, right). Table~\ref{tab:res} gives corpus BLEU on the 1,091 test images against all five references, plus the number of distinct words and distinct captions the models generated. Mean generated length was 11.05 to 11.36 words (references: 10.76). The best system by BLEU-4 is Model 1 with beam $k=5$.
+
+\begin{table}[t]
+\centering
+\caption{Test results (BLEU $\times100$). Words / Caps = distinct words / distinct captions generated for 1,091 images.}
+\label{tab:res}
+\footnotesize
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Model & Decoding & B-1 & B-2 & B-3 & B-4 & Words & Caps\\
+\midrule
+M1 ResNet-50 & greedy & 55.80 & 38.46 & 25.81 & 17.11 & 440 & 970\\
+M1 ResNet-50 & beam 3 & 58.05 & 40.18 & 27.36 & 18.35 & 425 & 910\\
+M1 ResNet-50 & beam 5 & \textbf{58.11} & \textbf{40.40} & \textbf{27.73} & \textbf{18.62} & 397 & 897\\
+M2 EffNet-B0 & greedy & 54.99 & 38.04 & 25.84 & 17.43 & 412 & 920\\
+M2 EffNet-B0 & beam 3 & 57.29 & 39.40 & 26.84 & 18.20 & 406 & 864\\
+M2 EffNet-B0 & beam 5 & 57.71 & 39.92 & 27.37 & 18.58 & 407 & 845\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[height=1.2in]{figs/ex1.png}\\[1pt]
+\raggedright\scriptsize \textbf{Good} (BLEU-4 1.00). \textit{Gen:} a black and white dog is running through a field. \textit{Ref:} a black and white dog bounds through a field.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[height=1.2in]{figs/ex2.png}\\[1pt]
+\raggedright\scriptsize \textbf{Good} (1.00). \textit{Gen:} two dogs play in the snow. \textit{Ref:} a brown and black dog are fighting on snow.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[height=1.2in]{figs/ex3.png}\\[1pt]
+\raggedright\scriptsize \textbf{Good} (1.00). \textit{Gen:} a white dog running in the snow. \textit{Ref:} a fluffy white dog running in the snow.
+\end{minipage}\\[4pt]
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[height=1.2in]{figs/ex4.png}\\[1pt]
+\raggedright\scriptsize \textbf{Poor} (0.00). \textit{Gen:} a group of people are standing next to each other. \textit{Ref:} the girls smile at the camera.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[height=1.2in]{figs/ex5.png}\\[1pt]
+\raggedright\scriptsize \textbf{Poor} (0.00). \textit{Gen:} a woman in a blue shirt is smiling at the camera. \textit{Ref:} two children with chocolate around their mouths \ldots
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[height=1.2in]{figs/ex6.png}\\[1pt]
+\raggedright\scriptsize \textbf{Poor} (0.01). \textit{Gen:} a woman in a pink tank top and blue jeans is standing next to a woman with a hula hoop in her hand. \textit{Ref:} two blonde women are wearing white i love beer shirts.
+\end{minipage}
+\caption{Six test examples from Model 1 with beam $k=5$: three good (top) and three poor (bottom), with sentence BLEU-4 against the five references. Gen = generated caption, Ref = first reference caption.}
+\label{fig:ex}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Error profile of Model 1, beam $k=5$ (\% of captions).}
+\label{tab:err}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Words & Generated & Reference & Agree\\
+\midrule
+Colours & 56.6 & 35.6 & 52.5\\
+Counting (two to six) & 5.9 & 19.9 & 51.6\\
+Gender (man, woman, boy, girl) & 54.0 & 45.8 & 63.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Does beam search help, and does it make captions generic?} Yes, it raises BLEU, but it also makes the captions more generic. Model 1 BLEU-4 rose from 17.11 (greedy) to 18.35 ($k=3$) and 18.62 ($k=5$), and Model 2 from 17.43 to 18.20 and 18.58; BLEU-1 rose by 2.3 and 2.7 points. At the same time the number of distinct captions fell from 970 to 910 and 897 of 1,091 for Model 1 (89.0\% to 82.2\%) and from 920 to 864 and 845 for Model 2. The most repeated caption appears 9 times with greedy search and 15 times with $k=5$ (``a brown and white dog is running through the grass''). Distinct words fell for Model 1 (440 to 397) but not for Model 2 (412, 406, 407). Beam search took 15 to 17 s against under 1 s for greedy search.
+
+\textbf{Safe, repetitive captions.} The models use only 397 to 440 distinct words, 15.5\% to 17.2\% of their 2,556-word vocabulary, while the 5,455 human reference captions use 3,359 distinct words. Training with cross-entropy rewards the most probable next word at every step, so the model prefers frequent phrases (``a'' alone is 47,007 of the training tokens), rare words were removed by the frequency threshold, and beam search keeps the most probable sequence. Dogs outdoors dominate the data (``dog'' is the most frequent noun), which is why the three good examples are dog scenes.
+
+\textbf{Common errors.} \emph{Counting} is weak: only 5.9\% of generated captions contain a number word against 19.9\% of references, and when they do, only 51.6\% share one with a reference. \emph{Colours} are over-used (56.6\% against 35.6\%) and agree with a reference only 52.5\% of the time. \emph{Gender}: ``man'' appears 319 times against about 203 expected at the reference rate, ``women'' appears once against about 22, and ``men'' 22 against about 27, so the model defaults to a single male. The poor examples (Fig.~\ref{fig:ex}) show this: three girls become ``a group of people'', two smiling children become ``a woman in a blue shirt'', and two women in white shirts become a woman in a ``pink tank top'' next to a woman ``with a hula hoop'', which is a wrong colour and an invented object.
+
+\textbf{Model 2 against Model 1.} Changing the encoder did not help consistently: Model 1 is best with beam $k=5$ (BLEU-4 18.62 against 18.58), Model 2 is slightly higher with greedy search (17.43 against 17.11), and the gaps are at most 0.4 BLEU, which is within what one run per model can show.
+
+\textbf{Limitations.} One run per model; BLEU rewards word overlap and not meaning; only 1,091 test images; frozen encoders and no attention over image regions; the error categories are word lists, and ``agree'' means sharing a word with any of the five references.
+
+\section{Conclusion}
+Both models reach BLEU-4 of 17.1 to 18.6, and beam search improved BLEU (Model 1: 17.11 to 18.62) while reducing diversity (distinct captions 970 to 897). The captions are generic, over-use singular ``man'' and colour words, and rarely count. Next I would add attention over image regions, fine-tune the CNN, and try diverse decoding or a larger data set such as Flickr30k.
+
+\section*{\centering\footnotesize\scshape AI Use Disclosure}
+I used Claude (Anthropic) for building the structure and code of the C3 notebook (data preparation, feature extraction, the merge LSTM captioner, decoding, evaluation and plots) and for help with drafting the wording of this report. The following parts were generated or substantially assisted by AI: the notebook code cells for sections 2 to 8 and the draft text of the analysis and conclusion. I verified this content by running the notebook from top to bottom on Google Colab, reading every output, checking each number in this report against my notebook output, and checking the code against the library documentation. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{hodosh} M. Hodosh, P. Young and J. Hockenmaier, ``Framing image description as a ranking task: Data, models and evaluation metrics,'' \emph{J. Artif. Intell. Res.}, vol.~47, 2013. Data: \url{https://www.kaggle.com/datasets/adityajn105/flickr8k}.
+\bibitem{tanti} M. Tanti, A. Gatt and K. P. Camilleri, ``Where to put the image in an image caption generator,'' \emph{Natural Language Engineering}, 2018.
+\bibitem{he} K. He, X. Zhang, S. Ren and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. CVPR}, 2016.
+\bibitem{tan} M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. ICML}, 2019.
+\bibitem{papineni} K. Papineni, S. Roukos, T. Ward and W.-J. Zhu, ``BLEU: a method for automatic evaluation of machine translation,'' in \emph{Proc. ACL}, 2002.
+\end{thebibliography}
+
+\end{document}

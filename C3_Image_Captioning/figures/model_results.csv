@@ -1,0 +1,7 @@
+Model,Decoding,BLEU-1,BLEU-2,BLEU-3,BLEU-4,Distinct words,Distinct captions,Mean length,Decode time (s)
+Model 1 (ResNet-50),greedy,55.8,38.46,25.81,17.11,440,970,11.29,0
+Model 1 (ResNet-50),beam k=3,58.05,40.18,27.36,18.35,425,910,11.29,15
+Model 1 (ResNet-50),beam k=5,58.11,40.4,27.73,18.62,397,897,11.05,17
+Model 2 (EfficientNet-B0),greedy,54.99,38.04,25.84,17.43,412,920,11.35,0
+Model 2 (EfficientNet-B0),beam k=3,57.29,39.4,26.84,18.2,406,864,11.36,15
+Model 2 (EfficientNet-B0),beam k=5,57.71,39.92,27.37,18.58,407,845,11.18,17
