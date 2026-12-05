@@ -1,0 +1,4 @@
+what,mean,median,p95
+Article length (words),379.08,302.0,936.0
+Summary length (words),21.75,22.0,30.0
+Compression ratio (article words / summary words),18.26,14.04,45.21

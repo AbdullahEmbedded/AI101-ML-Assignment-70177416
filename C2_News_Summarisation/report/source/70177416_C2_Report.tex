@@ -1,0 +1,75 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.5cm,columnsep=0.55cm]{geometry}
+\usepackage{graphicx,booktabs,hyperref,times,amsmath,caption,titlesec,enumitem,array}
+\captionsetup{font=footnotesize,skip=2pt}
+\titlespacing*{\section}{0pt}{4pt}{1.5pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\setlength{\parskip}{0pt}\setlength{\parindent}{9pt}
+\setlist{nosep,leftmargin=*}
+\pagestyle{empty}
+\begin{document}
+\twocolumn[{\centering
+{\large\bfseries C2: Abstractive Summarisation of BBC News Articles (XSum) with a GRU-Attention Model and Fine-tuned T5-small}\\[3pt]
+Abdullah \quad Roll No: 70177416 \quad Section: C \quad University of Lahore \quad AI-101 Machine Learning\\
+{\small Code: \url{https://github.com/AbdullahEmbedded/AI101-ML-Assignment-70177416}}\\[5pt]}]
+\section{Introduction}
+Summarisation compresses an article into a short text. In XSum~\cite{xsum} the target is a \emph{single-sentence} summary written by the BBC journalist, which rarely copies the article. We compare a Lead-1 baseline, a GRU encoder--decoder with attention trained from scratch (Model~1) and a fine-tuned \texttt{t5-small}~\cite{t5} (Model~2), using ROUGE-1/2/L F1~\cite{rouge}.
+
+\section{Dataset}
+XSum (Hugging Face \texttt{EdinburghNLP/xsum}; 204k/11k/11k articles). We drew 20,000 training, 1,000 validation and 1,000 test articles from the official splits with seed 42. On the training subset, articles have mean 379.1, median 302 and 95th percentile 936 words; summaries have mean 21.8, median 22 and 95th percentile 30 words. The compression ratio (article/summary words) has mean 18.3, median 14.0 and 95th percentile 45.2. \textbf{82.8\%} of summary bigrams do not occur in the article (83.5\% on the test references), so summaries are highly abstractive.
+
+\section{Methodology}
+\textbf{Lead-1:} first sentence of the article. \textbf{Model 1:} word-level bidirectional GRU encoder (256 units per direction) and a GRU decoder (512 units) with Bahdanau attention~\cite{bahdanau}, 256-d embeddings, dropout 0.3, 20,004-word vocabulary built from the training subset only (39.2M parameters). Article truncated to 400 tokens, summary to 40; Adam (lr $10^{-3}$), batch 64, early stopping on validation loss (patience 2), greedy decoding without repetition control. \textbf{Model 2:} \texttt{t5-small} (60.5M parameters), input prefix ``summarize:'', article truncated to 512 and summary to 64 tokens, AdamW (lr $3\times10^{-4}$, linear decay), batch 16, 3 epochs, best-validation-loss epoch kept; beam search with 4 beams and \texttt{no\_repeat\_ngram\_size=3}. All systems are scored on the same 1,000 test articles with \texttt{rouge\_score} (stemming on). The test set was used only for final evaluation.
+
+\section{Implementation}
+PyTorch 2.14.1 and Transformers 5.22.1 on Google Colab with a Tesla T4 GPU; seed 42. Training took 14.6 min (Model~1, 6 epochs, best epoch 4) and 41.2 min (Model~2); generating 1,000 test summaries with Model~2 took 77 s.
+
+\section{Results}
+\begin{table}[h]
+\centering\caption{Test results (1,000 articles), ROUGE F1$\times$100.}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}\toprule
+System&R-1&R-2&R-L&Avg.\ words\\\midrule
+Lead-1&16.78&1.62&12.36&21.14\\
+Model 1 (GRU+attention)&21.50&4.27&17.51&19.25\\
+\textbf{Model 2 (T5-small)}&\textbf{31.24}&\textbf{9.97}&\textbf{24.47}&17.43\\\bottomrule
+\end{tabular}
+\end{table}
+The reference summaries average 21.0 words. Model 2 improves on Model 1 by 9.7 ROUGE-1 and 5.7 ROUGE-2 points, and both models beat Lead-1. Model~1 overfits after epoch 4 (training loss 3.42$\to$2.73 while validation loss rises 4.46$\to$4.52), while Model~2's validation loss still falls slightly (2.514, 2.470, 2.457) (Fig.~1).
+\begin{figure*}[t]
+\centering\includegraphics[width=0.86\textwidth]{figures/fig_report.png}
+\caption{(a) Loss curves of Model 1 (dotted line: best epoch). (b) Loss curves of Model 2. (c) ROUGE F1 of the three systems on the test set.}
+\end{figure*}
+\begin{table*}[t]
+\centering\caption{Examples from the test set (3 of the 5 in the notebook; excerpts of the article omitted for space).}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{4.7cm}p{5.4cm}p{6.8cm}}\toprule
+Reference&Model 1&Model 2\\\midrule
+Ukrainian government forces and pro-Russian rebels in eastern Ukraine are observing a ceasefire after weeks of bitter fighting, officials say.&russia ' s foreign affairs has dismissed a proposal - led coalition air strike, after the un ' s defence ministry.&Ukraine's president has called for a ceasefire between the rebels and the government in eastern Ukraine to be cancelled.\\
+US consumer confidence fell sharply this month, a closely-watched report has suggested.&the us has downgraded its first detailed maps of its kind to us retail sales in the us.&Consumer attitudes in the US have fallen sharply, according to a study group.\\
+A new police chief has been installed in the Afghan capital, Kabul, ending days of confusion over the fate of incumbent Gen Zahir Zahir.&the colombian of a man who killed a civilian in the somali capital mogadishu has been detained in the afghan capital dhaka, killing a court in the afghan capital.&Afghan police chief Abdul Rahman Rahimi has been appointed as the head of the counter crime department in Kabul, the interior ministry has confirmed.\\\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Analysis}
+\textbf{Why is Lead-1 weak on XSum?} Its ROUGE-2 is only 1.62 although its length (21.1 words) matches the references (21.0), so length is not the cause. The XSum summary is written as an introductory sentence that avoids repeating the article: 83.5\% of reference bigrams are not in the article, and 55.5\% of references contain a number or capitalised word that does not occur in it. The first article sentence is a detail of the story, not its overview, so it shares few words with the reference.
+
+\textbf{Hallucination in Model 2.} We read 20 random Model 2 summaries against their articles. 12 contain a statement contradicted by the article (e.g.\ ``after defeating Ireland'' when Scotland lost 35--25; the Met opera broadcast ``to be performed in Italy'' when it was cancelled; flights from Birmingham repeated three times), 5 contain details we could not verify in the visible excerpt (e.g.\ ``80\%'' fall in plastic bags), and 3 were faithful. An automatic proxy (numbers or capitalised words missing from the article) flags only 4 of 20, so it underestimates: most errors are wrong relations between correct entities. Over all 1,000 test summaries the proxy flags 17.9\% for Model 2 and 55.5\% for the references, which shows that XSum references themselves contain outside information that the model learns to imitate.
+
+\textbf{Cost of truncation, and repetition.} 40.6\% of test articles exceed 400 tokens (35.9\% exceed 512 for T5). The share of reference words found in the article falls from 61.0\% (full article) to 58.4\% (first 400 tokens) and 51.8\% (first 200). ROUGE-1 on long vs.\ short articles drops from 22.92 to 19.41 (Model 1) and 32.56 to 29.32 (Model 2), while Lead-1, which ignores truncation, does not drop (16.65 vs.\ 16.98); this suggests a cost of about 3 ROUGE-1 points, although long articles also differ in other ways. 19.6\% of Model 1 summaries contain a repeated trigram (reference 0.1\%), e.g.\ ``in the area of the in the area of the''. Causes: greedy decoding with no repetition control, attention with no coverage mechanism that can attend to the same source region again, and a small training set (20k) that makes the decoder rely on frequent phrases. Model 2 shows 0.0\% only because of \texttt{no\_repeat\_ngram\_size=3}. Model 1 also used few distinct words (1,879 vs.\ 4,818 for Model 2) and produced fluent-looking but unfaithful text (Table~2).
+
+\textbf{Limitations.} One seed, 1,000 test articles, ROUGE measures overlap not faithfulness, and the 20-summary check is a small manual sample.
+
+\section{Conclusion}
+Fine-tuned T5-small is clearly best (ROUGE-1/2/L 31.24/9.97/24.47), ahead of the GRU-attention model (21.50/4.27/17.51) and Lead-1 (16.78/1.62/12.36), because pre-training gives it fluent language that a model trained on 20k articles cannot learn. Its main weakness is hallucination: most of the 20 reviewed summaries contained an unsupported or wrong claim. Model 1 overfits early, repeats phrases and truncation of long inputs costs it a few ROUGE points. Future work: faithfulness metrics, a copy mechanism or coverage for Model 1, and larger T5 variants.
+
+\section*{AI Use Disclosure}
+I used an AI assistant (Claude, Anthropic) to help build the notebook code (data loading, GRU-attention model, T5 fine-tuning, evaluation cells), to draft this report's LaTeX and a first reading of the generated summaries. All numbers come from my Colab run (Tesla T4, seed 42); I checked them against the notebook outputs and re-read the 20 summaries, and I can explain every step.
+
+\begin{thebibliography}{9}\footnotesize
+\bibitem{xsum} S. Narayan, S.\,B. Cohen, M. Lapata, ``Don't give me the details, just the summary!'' \emph{EMNLP}, 2018. Dataset: \texttt{EdinburghNLP/xsum}.
+\bibitem{t5} C. Raffel et al., ``Exploring the limits of transfer learning with a unified text-to-text transformer,'' \emph{JMLR}, 21, 2020.
+\bibitem{rouge} C.-Y. Lin, ``ROUGE: A package for automatic evaluation of summaries,'' 2004.
+\bibitem{bahdanau} D. Bahdanau, K. Cho, Y. Bengio, ``Neural machine translation by jointly learning to align and translate,'' \emph{ICLR}, 2015.
+\end{thebibliography}
+\end{document}
